@@ -1,0 +1,36 @@
+# Nxtscape Windows Debug Build Configuration
+build:
+  type: debug
+  architecture: x64 # Windows default architecture
+  # No universal builds on Windows
+
+gn_flags:
+  file: build/config/gn/flags.windows.debug.gn
+
+steps:
+  clean: true  # Enable clean to reset Chromium source before building
+  git_setup: true
+  apply_patches: true
+  build: true
+  sign: false # Debug builds don't need signing
+  package: true
+
+paths:
+  root_dir: .
+  chromium_src: C:\src\chromium\src
+
+# Environment-specific settings
+env:
+  PYTHONPATH: scripts
+
+# Notification settings
+notifications:
+  slack: false # Set to true to enable Slack notifications for debug builds
+
+# Build options
+build_options:
+  # Build mini_installer for creating installer package
+  build_mini_installer: false # Usually not needed for debug builds
+  # Create both installer and portable ZIP
+  create_portable: true
+  create_installer: false # Usually not needed for debug builds

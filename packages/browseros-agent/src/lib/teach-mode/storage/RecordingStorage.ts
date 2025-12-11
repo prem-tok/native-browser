@@ -1,5 +1,4 @@
 import { TeachModeRecording, SemanticWorkflow } from '@/lib/teach-mode/types'
-import type { WorkflowVariables } from '@/lib/workflow/types'
 import { Logging } from '@/lib/utils/Logging'
 
 /**
@@ -30,7 +29,6 @@ interface StorageIndex {
 
 const STORAGE_KEY_PREFIX = 'teach_recording_'
 const WORKFLOW_KEY_PREFIX = 'teach_workflow_'
-const VARIABLES_KEY_PREFIX = 'teach_variables_'
 const STORAGE_INDEX_KEY = 'teach_recordings_index'
 // TODO: enable some storage clearing like 200MB limit
 
@@ -219,50 +217,6 @@ export class RecordingStorage {
   }
 
   /**
-   * Save workflow variables to storage
-   */
-  async saveWorkflowVariables(recordingId: string, variables: WorkflowVariables): Promise<void> {
-    try {
-      const variablesKey = `${VARIABLES_KEY_PREFIX}${recordingId}`
-      const json = JSON.stringify(variables)
-
-      await chrome.storage.local.set({
-        [variablesKey]: json
-      })
-
-      Logging.log('RecordingStorage', `Saved variables for recording ${recordingId}`)
-    } catch (error) {
-      Logging.log('RecordingStorage', `Failed to save variables for ${recordingId}: ${error}`, 'error')
-      throw error
-    }
-  }
-
-  /**
-   * Get workflow variables by recording ID
-   */
-  async getWorkflowVariables(recordingId: string): Promise<WorkflowVariables | null> {
-    try {
-      const variablesKey = `${VARIABLES_KEY_PREFIX}${recordingId}`
-      const result = await chrome.storage.local.get(variablesKey)
-
-      if (!result[variablesKey]) {
-        Logging.log('RecordingStorage', `Variables for recording ${recordingId} not found`, 'warning')
-        return null
-      }
-
-      // Parse JSON
-      const variables = JSON.parse(result[variablesKey]) as WorkflowVariables
-
-      Logging.log('RecordingStorage', `Retrieved variables for recording ${recordingId}`)
-      return variables
-
-    } catch (error) {
-      Logging.log('RecordingStorage', `Failed to get variables for ${recordingId}: ${error}`, 'error')
-      return null
-    }
-  }
-
-  /**
    * List all recordings (metadata only)
    */
   async list(): Promise<StorageMetadata[]> {
@@ -287,11 +241,9 @@ export class RecordingStorage {
   async delete(recordingId: string): Promise<boolean> {
     try {
       const storageKey = `${STORAGE_KEY_PREFIX}${recordingId}`
-      const workflowKey = `${WORKFLOW_KEY_PREFIX}${recordingId}`
-      const variablesKey = `${VARIABLES_KEY_PREFIX}${recordingId}`
 
-      // Remove recording, workflow, and variables from storage
-      await chrome.storage.local.remove([storageKey, workflowKey, variablesKey])
+      // Remove from storage
+      await chrome.storage.local.remove(storageKey)
 
       // Update index
       const index = await this._getIndex()
@@ -300,7 +252,7 @@ export class RecordingStorage {
       index.lastUpdated = Date.now()
       await chrome.storage.local.set({ [STORAGE_INDEX_KEY]: index })
 
-      Logging.log('RecordingStorage', `Deleted recording ${recordingId} (including workflow and variables)`)
+      Logging.log('RecordingStorage', `Deleted recording ${recordingId}`)
       return true
 
     } catch (error) {
@@ -310,13 +262,12 @@ export class RecordingStorage {
   }
 
   /**
-   * Delete a workflow and its variables
+   * Delete a workflow
    */
   async deleteWorkflow(recordingId: string): Promise<boolean> {
     try {
       const workflowKey = `${WORKFLOW_KEY_PREFIX}${recordingId}`
-      const variablesKey = `${VARIABLES_KEY_PREFIX}${recordingId}`
-      await chrome.storage.local.remove([workflowKey, variablesKey])
+      await chrome.storage.local.remove(workflowKey)
       return true
     } catch (error) {
       Logging.log('RecordingStorage', `Failed to delete workflow ${recordingId}: ${error}`, 'error')
@@ -333,8 +284,7 @@ export class RecordingStorage {
       const index = await this._getIndex()
       const keysToRemove = [
         ...index.recordings.map(r => `${STORAGE_KEY_PREFIX}${r.id}`),
-        ...index.recordings.map(r => `${WORKFLOW_KEY_PREFIX}${r.id}`),
-        ...index.recordings.map(r => `${VARIABLES_KEY_PREFIX}${r.id}`)
+        ...index.recordings.map(r => `${WORKFLOW_KEY_PREFIX}${r.id}`)
       ]
       keysToRemove.push(STORAGE_INDEX_KEY)
 

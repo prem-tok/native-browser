@@ -12,7 +12,7 @@ import { langChainProvider } from "@/lib/llm/LangChainProvider";
 import { Logging } from "@/lib/utils/Logging";
 import { PubSubChannel } from "@/lib/pubsub/PubSubChannel";
 import { PubSub } from "@/lib/pubsub";
-import { ExecutionMetadata, MessageType } from "@/lib/types/messaging";
+import { ExecutionMetadata } from "@/lib/types/messaging";
 import { getFeatureFlags } from "@/lib/utils/featureFlags";
 import { isUserCancellation } from "@/lib/utils/Abortable";
 // Evals2: session, scoring, and logging
@@ -223,7 +223,7 @@ export class Execution {
         // Check if BrowserOS provider is selected and websocket agent feature is enabled
         const providerType = await langChainProvider.getCurrentProviderType() || '';
         const featureFlags = getFeatureFlags();
-        const wsAgentEnabled = false; // featureFlags.isEnabled('WEBSOCKET_AGENT');
+        const wsAgentEnabled = featureFlags.isEnabled('WEBSOCKET_AGENT');
 
         if (providerType === 'browseros' && wsAgentEnabled) {
           // Use TeachWebSocketAgent for teach mode with BrowserOS provider
@@ -266,7 +266,7 @@ export class Execution {
         // Browse mode - check if BrowserOS mode is enabled and websocket agent feature is enabled
         const providerType = await langChainProvider.getCurrentProviderType() || '';
         const featureFlags = getFeatureFlags();
-        const wsAgentEnabled = false; // featureFlags.isEnabled('WEBSOCKET_AGENT');
+        const wsAgentEnabled = featureFlags.isEnabled('WEBSOCKET_AGENT');
 
         // Use WebSocketAgent only when BrowserOS provider is selected and feature is enabled
         if (providerType === 'browseros' && wsAgentEnabled) {
@@ -363,13 +363,13 @@ export class Execution {
             // Check if TeachWebSocketAgent was used
             const providerType = await langChainProvider.getCurrentProviderType() || '';
             const featureFlags = getFeatureFlags();
-            const wsAgentEnabled = false; // featureFlags.isEnabled('WEBSOCKET_AGENT');
+            const wsAgentEnabled = featureFlags.isEnabled('WEBSOCKET_AGENT');
             agentName = (providerType === 'browseros' && wsAgentEnabled) ? 'TeachWebSocketAgent' : 'TeachAgent';
           } else {
             // Browse mode - check which agent was used
             const providerType = await langChainProvider.getCurrentProviderType() || '';
             const featureFlags = getFeatureFlags();
-            const wsAgentEnabled = false; // featureFlags.isEnabled('WEBSOCKET_AGENT');
+            const wsAgentEnabled = featureFlags.isEnabled('WEBSOCKET_AGENT');
 
             if (providerType === 'browseros' && wsAgentEnabled) {
               agentName = 'WebSocketAgent';
@@ -486,18 +486,6 @@ export class Execution {
     if (this.currentWebSocketAgent) {
       await this.currentWebSocketAgent.disconnect();
       this.currentWebSocketAgent = null;
-    }
-
-    // Clear PDF cache for this execution
-    try {
-      Logging.log('Execution', `Sending PDF_CLEAR_CACHE for execution: ${this.id}`);
-      chrome.runtime.sendMessage({
-        type: MessageType.PDF_CLEAR_CACHE,
-        payload: { executionId: this.id }
-      });
-    } catch (error) {
-      // Ignore errors if sidepanel not available
-      Logging.log('Execution', `Failed to clear PDF cache: ${error}`, 'warning');
     }
 
     // Clear message history

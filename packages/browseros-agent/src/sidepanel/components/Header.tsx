@@ -12,7 +12,6 @@ import { useEffect } from 'react'
 import { z } from 'zod'
 import { BrowserOSProvidersConfig, BrowserOSProvidersConfigSchema } from '@/lib/llm/settings/types'
 import { MCP_SERVERS, type MCPServerConfig } from '@/config/mcpServers'
-import { CreateWorkflowButton } from './CreateWorkflowButton'
 
 const GITHUB_REPO_URL: string = 'https://github.com/browseros-ai/BrowserOS'
 const DOCS_URL: string = 'https://docs.browseros.com/'
@@ -254,7 +253,7 @@ export const Header = memo(function Header({ onReset, showReset, isProcessing, i
 
 
         <nav className="flex items-center gap-2 sm:gap-3" role="navigation" aria-label="Chat controls">
-          {/* GitHub Star button */}
+          {/* GitHub Star button - First position */}
           <Button
             onClick={handleStarClick}
             variant="ghost"

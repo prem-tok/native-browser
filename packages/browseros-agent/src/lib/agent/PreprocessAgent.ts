@@ -1,6 +1,6 @@
 import { z } from "zod";
 import { SystemMessage, HumanMessage } from "@langchain/core/messages";
-import { getLLM, getStructuredLLM } from "@/lib/llm/LangChainProvider";
+import { getLLM } from "@/lib/llm/LangChainProvider";
 import { Logging } from "@/lib/utils/Logging";
 import { invokeWithRetry } from "@/lib/utils/retryable";
 import { PubSubChannel } from "@/lib/pubsub/PubSubChannel";
@@ -310,10 +310,11 @@ export class PreprocessAgent {
         eventId: event.id,
         targetElement: event.target?.element?.tagName || 'none'
       });
-      const structuredLLM = await getStructuredLLM(EventAnalysisSchema, {
+      const llm = await getLLM({
         temperature: 0.3,
         maxTokens: 2048
       });
+      const structuredLLM = llm.withStructuredOutput(EventAnalysisSchema);
 
       // Build multi-message context for LLM
       const systemPrompt = generateEventAnalysisPrompt();
@@ -489,10 +490,11 @@ ${narration ? `"${narration}"` : "(No narration provided)"}
         hasNarration: !!narration
       });
 
-      const structuredLLM = await getStructuredLLM(WorkflowMetadataSchema, {
+      const llm = await getLLM({
         temperature: 0.3,
         maxTokens: 1024
       });
+      const structuredLLM = llm.withStructuredOutput(WorkflowMetadataSchema);
 
       const systemPrompt = generateWorkflowMetadataPrompt();
 

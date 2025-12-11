@@ -4,7 +4,6 @@ import type { TeachModeMessage, TeachModeRecording, CapturedEvent } from '@/lib/
 import { BrowserContext } from '@/lib/browser/BrowserContext'
 import { RecordingStorage } from '@/lib/teach-mode/storage/RecordingStorage'
 import { PreprocessAgent } from '@/lib/agent/PreprocessAgent'
-import { VariableExtractorService } from '@/lib/workflow/VariableExtractorService'
 import { PubSub } from '@/lib/pubsub'
 
 const NAVIGATION_DELAY_MS = 100  // Delay after navigation before re-injection
@@ -476,23 +475,8 @@ export class TeachModeService {
       console.log(`Created workflow with ${workflow.steps.length} steps`)
       Logging.log('TeachModeService', `Created workflow with ${workflow.steps.length} steps`)
 
-      // Extract variables from workflow
-      pubsub.publishTeachModeEvent({
-        eventType: 'variable_extraction_started',
-        sessionId: recording.session.id,
-        data: {
-          recordingId,
-          workflowSteps: workflow.steps.length
-        }
-      })
-
-      const variableExtractor = VariableExtractorService.getInstance()
-      const variables = await variableExtractor.extractVariables(workflow)
-      Logging.log('TeachModeService', `Extracted ${variables.variables.length} variables from workflow`)
-
-      // Save workflow and variables (this also updates the title)
+      // Save workflow (this also updates the title)
       await storage.saveWorkflow(recordingId, workflow)
-      await storage.saveWorkflowVariables(recordingId, variables)
 
       // Emit preprocessing completed
       pubsub.publishTeachModeEvent({
@@ -500,8 +484,7 @@ export class TeachModeService {
         sessionId: recording.session.id,
         data: {
           recordingId,
-          workflowSteps: workflow.steps.length,
-          variablesCount: variables.variables.length
+          workflowSteps: workflow.steps.length
         }
       })
     } catch (error) {
